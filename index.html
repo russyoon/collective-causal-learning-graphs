@@ -1,0 +1,361 @@
+<meta charset="utf-8">
+<title>Interactive Result Graphs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: control rail on the left (filters, the curve list that is the legend), 2×3 plot grid on the right; stacks at phone width. */
+:root {
+  --bg: #f7f8fa; --panel: #ffffff; --fg: #1b1f24; --muted: #5d6673; --line: #dde1e7; --accent: #1f63a8;
+  --chip: #eef1f5; --chip-on: #1f63a8; --chip-on-fg: #ffffff; --grid: #e6e9ee; --zero: #c9ced6;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151a; --panel: #1a1e25; --fg: #e6e9ee; --muted: #9aa3b0; --line: #2c323c; --accent: #6aa7e6;
+  --chip: #232831; --chip-on: #6aa7e6; --chip-on-fg: #0d1117; --grid: #262c35; --zero: #3a414c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151a; --panel: #1a1e25; --fg: #e6e9ee; --muted: #9aa3b0; --line: #2c323c; --accent: #6aa7e6;
+  --chip: #232831; --chip-on: #6aa7e6; --chip-on-fg: #0d1117; --grid: #262c35; --zero: #3a414c; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.45;
+  padding-block: 16px 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 12px }
+h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.01em; text-wrap: balance }
+header p { margin: 0; color: var(--muted); max-width: 80ch }
+.app { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start }
+@media (max-width: 900px) { .app { grid-template-columns: minmax(0, 1fr) } }
+aside { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 12px;
+  position: sticky; top: env(safe-area-inset-top, 0px); max-height: calc(100vh - 32px); overflow: auto }
+@media (max-width: 900px) { aside { position: static; max-height: none } }
+.label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px }
+.chips { display: flex; flex-wrap: wrap; gap: 4px }
+.chip { font: inherit; font-size: 12px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); border-radius: 999px;
+  padding: 2px 9px; cursor: pointer; line-height: 1.5 }
+.chip[aria-pressed="true"] { background: var(--chip-on); border-color: var(--chip-on); color: var(--chip-on-fg) }
+.chip:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.row-btns { display: flex; gap: 6px; flex-wrap: wrap }
+button.small { font: inherit; font-size: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 6px; padding: 2px 8px; cursor: pointer }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden }
+.seg button { font: inherit; font-size: 12.5px; border: 0; background: var(--panel); color: var(--fg); padding: 3px 11px; cursor: pointer }
+.seg button + button { border-left: 1px solid var(--line) }
+.seg button[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-fg) }
+.group { font-size: 10.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin: 12px 0 2px }
+.group:first-child { margin-top: 0 }
+.mrow { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px; align-items: start; padding: 3px 0 }
+.mname { font: inherit; font-size: 13px; font-weight: 600; text-align: left; border: 0; background: none; color: var(--fg); padding: 2px 0; cursor: pointer }
+.mname:hover { color: var(--accent) }
+.vchips { display: flex; flex-wrap: wrap; gap: 4px }
+.vchip { font: inherit; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--panel);
+  color: var(--muted); border-radius: 6px; padding: 1px 7px 1px 5px; cursor: pointer; line-height: 1.5; white-space: nowrap }
+.vchip svg { opacity: 0.35 }
+.vchip[aria-pressed="true"] { color: var(--fg); border-color: var(--vc); background: var(--chip) }
+.vchip[aria-pressed="true"] svg { opacity: 1 }
+.vchip:focus-visible, .mname:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.hint { font-size: 11px; color: var(--muted) }
+main { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.plotwrap { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-width: 0 }
+#plot { width: 100%; height: 640px }
+@media (max-width: 900px) { #plot { height: 1100px } }
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 13px; color: var(--muted) }
+.toolbar label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px }
+summary { cursor: pointer; font-weight: 600 }
+.key { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin-top: 10px; font-size: 13px }
+.ktitle { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px }
+.tscroll { overflow-x: auto }
+.ktable { border-collapse: collapse; font-size: 13px; width: 100%; min-width: 560px }
+.ktable th, .ktable td { text-align: left; vertical-align: top; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line) }
+.ktable thead th { font-size: 12px; color: var(--muted); font-weight: 600 }
+.ktable tbody th { font-weight: 600; white-space: nowrap }
+.ktable td { color: var(--fg); font-variant-numeric: tabular-nums }
+.ktable sup, .ktable th sup { font-size: 9px; color: var(--muted); margin-left: 1px }
+.fnotes { margin: 12px 0 4px; padding-left: 20px; font-size: 12px; color: var(--muted); line-height: 1.5 }
+.fnotes-tail { font-size: 12px; color: var(--muted); margin: 6px 0 0 }
+.notes p { margin: 8px 0 0; color: var(--muted); max-width: 95ch }
+.status { color: var(--muted); font-size: 13px }
+</style>
+
+<header>
+  <h1>Interactive Result Graphs</h1>
+  <p>Collective causal learning project baseline runs. Two chains; top row meet every round, bottom row gather then meet. Pick curves in the list on the left; the list is the legend.</p>
+</header>
+
+<div class="app">
+  <aside aria-label="Curve controls">
+    <div>
+      <div class="label">Evidence s</div>
+      <div class="chips" id="f-s"></div>
+    </div>
+    <div>
+      <div class="row-btns" style="margin-bottom:8px">
+        <button class="small" id="show-all" type="button">Show all</button>
+        <button class="small" id="hide-all" type="button">Hide all</button>
+        <button class="small" id="reset" type="button">Reset view</button>
+      </div>
+      <div id="curves"></div>
+      <div class="hint" style="margin-top:8px">Click a mode name to show or hide all its curves; double-click a curve to show it alone. A curve draws in both rows where both designs ran.</div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <label><input type="checkbox" id="bands" checked> ±1 SE bands</label>
+      <label><input type="checkbox" id="logy" checked> Log y axis</label>
+      <span class="status" id="status"></span>
+    </div>
+    <div class="plotwrap"><div id="plot" role="img" aria-label="Three accuracy measures over rounds, meet every round top row, gather then meet bottom row"></div></div>
+
+    <details open>
+      <summary>Key</summary>
+      <h3 class="ktitle">Settings</h3>
+      <div class="tscroll"><table class="ktable">
+        <thead><tr><th></th><th>Meet every round</th><th>Gather then meet</th></tr></thead>
+        <tbody>
+          <tr><th>Design<sup>1</sup></th><td>observe + exchange every round</td><td>observe once, then meet</td></tr>
+          <tr><th>Chains (structures)</th><td>X→U→Y, X→V→Y (81)</td><td>X→U→Y, X→V→Y (81)</td></tr>
+          <tr><th>Agents by type</th><td>10 XUY · 10 XVY</td><td>10 XUY · 10 XVY</td></tr>
+          <tr><th>Worlds<sup>2</sup></th><td>300</td><td>500</td></tr>
+          <tr><th>n_obs<sup>3</sup></th><td>10 / round</td><td>100 in round 0, none after</td></tr>
+          <tr><th>Rounds</th><td>500</td><td>round 0 (observing) + 500 meetings</td></tr>
+          <tr><th>p_talk<sup>4</sup></th><td>1</td><td>1</td></tr>
+          <tr><th>Grid points / weight</th><td>50</td><td>50</td></tr>
+          <tr><th>ε<sup>5</sup></th><td>–</td><td>0.1</td></tr>
+        </tbody>
+      </table></div>
+      <h3 class="ktitle">Modes</h3>
+      <div class="tscroll"><table class="ktable">
+        <thead><tr><th>Mode</th><th>Sends</th><th>Size</th><th>s<sup>6</sup></th></tr></thead>
+        <tbody>
+          <tr><th>No exchange</th><td>nothing</td><td>–</td><td>–</td></tr>
+          <tr><th>Full obs 1× n_obs<sup>7</sup></th><td>nothing</td><td>–</td><td>–</td></tr>
+          <tr><th>Full obs 1× n_obs + complete</th><td>count table</td><td>16 / 16 cells</td><td>1</td></tr>
+          <tr><th>Full obs 2× n_obs</th><td>nothing</td><td>–</td><td>–</td></tr>
+          <tr><th>Complete<sup>8</sup></th><td>count table</td><td>8 / 8 cells</td><td>1, 0.1</td></tr>
+          <tr><th>Minimal</th><td>random cell</td><td>1 / 8 cells</td><td>1, 0.1</td></tr>
+          <tr><th>Most seen<sup>9</sup></th><td>most-seen cell</td><td>1 / 8 cells</td><td>1, 0.1</td></tr>
+          <tr><th>Belief</th><td>signed mean weight σ<sub>e</sub>μ<sub>e</sub> per edge</td><td>4 numbers</td><td>0.1, 0.5</td></tr>
+          <tr><th>Structure</th><td>top structure's edge signs σ<sub>e</sub> ∈ {−1, 0, +1} + its probability</td><td>5 numbers</td><td>0.1, 0.5</td></tr>
+        </tbody>
+      </table></div>
+      <ol class="fnotes">
+        <li>Meet every round: every round each agent observes, is paired, exchanges and updates. Gather then meet: agents observe alone once (round 0, one update), then meet in rounds 1–500 with no new data.</li>
+        <li>Each world's structure (uniform over 81) and present weights (Beta(2, 2)) are drawn from the agents' own prior.</li>
+        <li>Observations per agent; gather then meet draws 10 × 10 in round 0. Full obs 2× n_obs doubles it (20 / round; 200 in round 0).</li>
+        <li>Random partner every round; no exchange has p_talk = 0.</li>
+        <li>Prior mass of a structure an agent first hears of from a partner.</li>
+        <li>Evidence: a received count is worth s own observations (names omit s=1). Belief and Structure: weight on the message, 1 − s on own belief (names omit s=0.1). Non-default s is dashed.</li>
+        <li>Every agent observes every variable (X, U, V, Y).</li>
+        <li>Meet every round: this round's counts. Gather then meet: the agent's counts, re-counted at every meeting.</li>
+        <li>The cell the sender has seen most.</li>
+      </ol>
+      <p class="fnotes-tail">Measures: wrong structure = fraction of agents whose most probable structure is not the true one; X→Y effect error = |implied − true effect of X on Y|; KL = divergence of the agent's joint from the truth (bits). Curves: mean over worlds of the per-world agent mean, bands ±1 SE over worlds.</p>
+    </details>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script>
+(function () {
+  const MEASURES = [['wrong', 'Wrong structure', 'fraction'], ['err', 'X→Y effect error', 'abs. error'], ['kl', 'KL from truth', 'bits']];
+  const ROWS = [['op', 'Meet every round'], ['tp', 'Gather then meet']];
+  const MODE_ORDER = ['none', 'fo1', 'fo1c', 'fo2', 'complete', 'minimal', 'ms4', 'ms1', 'belief', 'structure'];
+  // the curve list: group caption, mode row, the modes whose curves are that row's chips
+  const ROWDEF = [['Benchmarks', 'No exchange', ['none']], ['Benchmarks', 'Full obs', ['fo1', 'fo1c', 'fo2']],
+    ['Evidence', 'Complete', ['complete']], ['Evidence', 'Minimal', ['minimal']],
+    ['Evidence', 'Most seen', ['ms1']], ['Messages', 'Belief', ['belief']], ['Messages', 'Structure', ['structure']]];
+  // opening view: no exchange, 2 chains (both rows)
+  const DEFAULT = ['No exchange'];
+
+  let curves = [], checked = new Set(), chainsView = '2';
+  const filt = { s: new Set(['1', '0.1']) };
+  const $ = s => document.querySelector(s);
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+  function dash(c) {
+    const alt = c.s !== null && ((c.family === 'evidence' && c.s !== 1) || (c.family === 'belief' && c.s !== 0.1));
+    return alt ? 'dash' : 'solid';
+  }
+  const SVG_DASH = { solid: '', dash: '5 3' };
+  function width(c) { return c.mode === 'fo1' || c.mode === 'fo2' ? 2.6 : 1.8 }
+  function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` }
+
+  const chainOk = c => chainsView === 'both' || String(c.chains) === chainsView;
+  const passes = c => chainOk(c) && (c.family !== 'evidence' || filt.s.has(String(c.s)));
+  const visible = c => checked.has(c.label) && passes(c);
+
+  function swatch(c, w = 22) {
+    const d = SVG_DASH[dash(c)], m = c.chains === 3 ? `<circle cx="${w / 2}" cy="6" r="2.6" fill="var(--panel)" stroke="${c.color}" stroke-width="1.4"/>` : '';
+    return `<svg width="${w}" height="12" viewBox="0 0 ${w} 12" aria-hidden="true"><line x1="1" y1="6" x2="${w - 1}" y2="6" stroke="${c.color}" stroke-width="${width(c)}" stroke-dasharray="${d}" stroke-linecap="round"/>${m}</svg>`;
+  }
+
+  function chipGroup(el, items, set, onChange) {
+    el.innerHTML = '';
+    for (const [val, text] of items) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = text;
+      b.setAttribute('aria-pressed', set.has(val));
+      b.addEventListener('click', () => { set.has(val) ? set.delete(val) : set.add(val); b.setAttribute('aria-pressed', set.has(val)); onChange(); });
+      el.appendChild(b);
+    }
+  }
+
+  // one entry per curve name; it draws in every row that has that curve (meet every round, gather then meet, or both)
+  let entries = [];
+  function buildEntries() {
+    const by = new Map();
+    for (const c of curves) { if (!by.has(c.label)) by.set(c.label, []); by.get(c.label).push(c); }
+    const sv = c => (c.s === null ? -1 : c.s === 1 ? 0 : 1);
+    entries = [...by.entries()].map(([label, cs]) => ({ label, cs, rep: cs[0] }));
+    entries.sort((a, b) => a.rep.chains - b.rep.chains || MODE_ORDER.indexOf(a.rep.mode) - MODE_ORDER.indexOf(b.rep.mode) || sv(a.rep) - sv(b.rep));
+  }
+  const ROWNAME = { op: 'meet every round', tp: 'gather then meet' };
+  const shownEntries = () => entries.filter(e => e.cs.some(passes));
+
+  function chipText(e) {
+    const c = e.rep, parts = [];
+    const head = { fo1: '1× n_obs', fo1c: '1× n_obs + complete', fo2: '2× n_obs' }[c.mode];
+    if (head) parts.push(head);
+    if (c.family === 'evidence' || c.family === 'belief') parts.push('s=' + c.s);
+    if (chainsView === 'both' && c.chains === 3) parts.push('3 ch');
+    return parts.join(' · ');
+  }
+
+  function renderList() {
+    const box = $('#curves'); box.innerHTML = '';
+    let lastGroup = null;
+    for (const [group, name, modes] of ROWDEF) {
+      const items = shownEntries().filter(e => modes.includes(e.rep.mode));
+      if (!items.length) continue;
+      if (group !== lastGroup) { const g = document.createElement('div'); g.className = 'group'; g.textContent = group; box.appendChild(g); lastGroup = group; }
+      const row = document.createElement('div'); row.className = 'mrow';
+      const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'mname'; nb.textContent = name;
+      nb.title = `Show or hide every ${name} curve`;
+      nb.addEventListener('click', () => {
+        const allOn = items.every(e => checked.has(e.label));
+        items.forEach(e => allOn ? checked.delete(e.label) : checked.add(e.label)); refresh();
+      });
+      const chips = document.createElement('div'); chips.className = 'vchips';
+      for (const e of items) {
+        const on = checked.has(e.label), b = document.createElement('button');
+        b.type = 'button'; b.className = 'vchip'; b.setAttribute('aria-pressed', on); b.style.setProperty('--vc', e.rep.color);
+        b.title = e.label + '\n' + e.cs.map(x => `${ROWNAME[x.row]}: wrong structure ${x.final_wrong.toFixed(3)} at the last round (${x.worlds} worlds)`).join('\n');
+        const t = chipText(e); b.innerHTML = swatch(e.rep) + (t ? `<span>${t}</span>` : ''); b.setAttribute('aria-label', e.label);
+        let timer = null;
+        b.addEventListener('click', ev => { if (ev.detail > 1) return; timer = setTimeout(() => toggle(e.label), 220); });
+        b.addEventListener('dblclick', () => { clearTimeout(timer); solo(e.label); });
+        chips.appendChild(b);
+      }
+      row.append(nb, chips); box.appendChild(row);
+    }
+    if (!box.children.length) box.innerHTML = '<p class="hint">No curve matches these settings.</p>';
+  }
+
+  function toggle(name) { checked.has(name) ? checked.delete(name) : checked.add(name); refresh() }
+  function solo(name) { checked = new Set([name]); refresh() }
+
+  function renderSwitch() {
+    document.querySelectorAll('#chains-switch button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === chainsView));
+  }
+
+  function resetView() {
+    checked = new Set(DEFAULT); chainsView = '2'; filt.s = new Set(['1', '0.1']);
+    renderFilters(); refresh();
+  }
+
+  function renderFilters() {
+    chipGroup($('#f-s'), [['1', 's=1'], ['0.1', 's=0.1']], filt.s, refresh);
+  }
+
+  // x axis: round r is drawn at r + 1 on a log axis, labelled with r
+  const TICKS = { op: [0, 1, 10, 100, 1000], tp: [0, 1, 10, 100, 500] };
+  // y ticks on log axes: 1, 2, 3, 5, 7 times each power of ten, written out in full (0.05, not "5")
+  const LOG_TICKS = [];
+  for (let e = -5; e <= 0; e++) for (const m of [1, 2, 3, 5, 7]) LOG_TICKS.push(m * Math.pow(10, e));
+
+  function traces() {
+    const out = [], bands = $('#bands').checked;
+    const ROWI = { op: 0, tp: 1 };
+    for (const c of curves) {
+      const vis = visible(c), r = ROWI[c.row];
+      MEASURES.forEach(([k], j) => {
+        const n = r * 3 + j + 1, ax = n === 1 ? '' : n;
+        const x = c.x.map(v => v + 1), y = c[k], se = c[k + '_se'];
+        if (bands) {
+          out.push({ x, y: y.map((v, i) => v + se[i]), xaxis: 'x' + ax, yaxis: 'y' + ax, mode: 'lines', line: { width: 0 },
+            hoverinfo: 'skip', showlegend: false, visible: vis, type: 'scatter' });
+          out.push({ x, y: y.map((v, i) => Math.max(v - se[i], 1e-9)), xaxis: 'x' + ax, yaxis: 'y' + ax, mode: 'lines', line: { width: 0 },
+            fill: 'tonexty', fillcolor: hexA(c.color, 0.16), hoverinfo: 'skip', showlegend: false, visible: vis, type: 'scatter' });
+        }
+        out.push({ x, y, customdata: c.x.map((rr, i) => [rr, se[i]]), xaxis: 'x' + ax, yaxis: 'y' + ax, type: 'scatter',
+          mode: 'lines', name: c.label, line: { color: c.color, width: width(c), dash: dash(c) }, visible: vis, showlegend: false,
+          hovertemplate: `<b>${c.label}</b><br>round %{customdata[0]}<br>%{y:.4g} ± %{customdata[1]:.2g}<extra></extra>` });
+        if (c.chains === 3) {
+          const pick = [1, 3, 10, 30, 100, 300, 999].map(t => c.x.findIndex(v => v >= t)).filter(i => i >= 0);
+          out.push({ x: pick.map(i => x[i]), y: pick.map(i => y[i]), xaxis: 'x' + ax, yaxis: 'y' + ax, type: 'scatter', mode: 'markers',
+            marker: { symbol: 'circle-open', size: 6, color: c.color, line: { width: 1.5 } }, hoverinfo: 'skip', showlegend: false, visible: vis });
+        }
+      });
+    }
+    return out;
+  }
+
+  function layout() {
+    const fg = css('--fg'), muted = css('--muted'), grid = css('--grid'), panel = css('--panel'), logy = $('#logy').checked;
+    const narrow = window.matchMedia('(max-width: 900px)').matches;
+    const L = { paper_bgcolor: panel, plot_bgcolor: panel, font: { family: css('--sans'), color: fg, size: 12 }, hovermode: 'closest',
+      margin: { l: 56, r: 12, t: 46, b: 44 }, showlegend: false,
+      grid: narrow ? { rows: 6, columns: 1, pattern: 'independent', ygap: 0.42 } : { rows: 2, columns: 3, pattern: 'independent', xgap: 0.2, ygap: 0.36 },
+      hoverlabel: { font: { family: css('--sans'), size: 12 } }, annotations: [] };
+    for (let r = 0; r < 2; r++) for (let j = 0; j < 3; j++) {
+      const n = r * 3 + j + 1, ax = n === 1 ? '' : n, rowKey = ROWS[r][0];
+      const ticks = TICKS[rowKey];
+      L['xaxis' + ax] = { type: 'log', tickvals: ticks.map(t => t + 1), ticktext: ticks.map(String), range: [0, Math.log10(rowKey === 'op' ? 1001 : 501)],
+        gridcolor: grid, zeroline: false, linecolor: grid, tickfont: { color: muted }, title: { text: 'round', font: { size: 11, color: muted }, standoff: 4 } };
+      L['yaxis' + ax] = { type: logy ? 'log' : 'linear', gridcolor: grid, zeroline: false, linecolor: grid, tickfont: { color: muted }, exponentformat: 'none',
+        ...(logy ? { tickmode: 'array', tickvals: LOG_TICKS, ticktext: LOG_TICKS.map(v => String(+v.toPrecision(1))) } : {}),
+        title: { text: MEASURES[j][2], font: { size: 11, color: muted }, standoff: 4 } };
+      L.annotations.push({ text: `<b>${ROWS[r][1]}</b> · ${MEASURES[j][1]}`, xref: `x${ax} domain`, yref: `y${ax} domain`, x: 0, y: 1.02,
+        xanchor: 'left', yanchor: 'bottom', showarrow: false, font: { size: 12.5, color: fg } });
+    }
+    return L;
+  }
+
+  let drawn = false;
+  function draw() {
+    const cfg = { responsive: true, displaylogo: false, modeBarButtonsToRemove: ['select2d', 'lasso2d', 'toImage'] };
+    Plotly.react('plot', traces(), layout(), cfg);
+    drawn = true;
+  }
+
+  function refresh() {
+    renderSwitch(); renderList(); draw();
+    const n = entries.filter(e => e.cs.some(visible)).length;
+    $('#status').textContent = `${n} of ${entries.length} curves shown`;
+  }
+
+  async function boot() {
+    try {
+      const res = await fetch('curves.json');
+      if (!res.ok) throw new Error(res.status);
+      curves = (await res.json()).curves;
+    } catch (e) {
+      $('#status').textContent = 'The curve data (curves.json) could not be loaded. Open the page from its published link.';
+      return;
+    }
+    if (typeof Plotly === 'undefined') { $('#status').textContent = 'The plotting library did not load. Check the connection and reload.'; return; }
+    buildEntries();
+    $('#show-all').addEventListener('click', () => { shownEntries().forEach(e => checked.add(e.label)); refresh() });
+    $('#hide-all').addEventListener('click', () => { shownEntries().forEach(e => checked.delete(e.label)); refresh() });
+    document.querySelectorAll('#chains-switch button').forEach(b => b.addEventListener('click', () => { chainsView = b.dataset.v; refresh() }));
+    $('#bands').addEventListener('change', draw);
+    $('#logy').addEventListener('change', draw);
+    $('#reset').addEventListener('click', resetView);
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => drawn && draw());
+    new MutationObserver(() => drawn && draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    let rt = null; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => drawn && draw(), 200); });
+    resetView();
+  }
+  boot();
+})();
+</script>
