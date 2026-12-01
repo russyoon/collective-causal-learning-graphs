@@ -55,20 +55,6 @@ button.small { font: inherit; font-size: 12px; border: 1px solid var(--line); ba
 .vchip:focus-visible, .mname:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
 .hint { font-size: 11px; color: var(--muted) }
 main { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
-.notes-box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px }
-.notes-box h2 { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 }
-.notes-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px }
-#notes-editor { display: flex; flex-direction: column; gap: 6px }
-#notes-editor[hidden] { display: none }
-#notes-text { width: 100%; box-sizing: border-box; font: 12.5px/1.45 var(--mono, ui-monospace, monospace); color: var(--fg); background: var(--bg);
-  border: 1px solid var(--line); border-radius: 6px; padding: 6px; resize: vertical }
-#notes-token-row { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted) }
-#notes-token { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px }
-.notes-body { font-size: 13px; line-height: 1.5; overflow-wrap: anywhere }
-.notes-body > :first-child { margin-top: 0 } .notes-body > :last-child { margin-bottom: 0 }
-.notes-body h1, .notes-body h2, .notes-body h3 { font-size: 14px; margin: 12px 0 4px }
-.notes-body code { font-family: var(--mono, monospace); font-size: 12.5px }
-.notes-body a { color: var(--accent) }
 .plotwrap { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-width: 0 }
 #plot { width: 100%; height: 940px }
 @media (max-width: 900px) { #plot { height: 2180px } }
@@ -87,7 +73,6 @@ summary { cursor: pointer; font-weight: 600 }
 .ktable sup, .ktable th sup { font-size: 9px; color: var(--muted); margin-left: 1px }
 .fnotes { margin: 12px 0 4px; padding-left: 20px; font-size: 12px; color: var(--muted); line-height: 1.5 }
 .fnotes-tail { font-size: 12px; color: var(--muted); margin: 6px 0 0 }
-.notes p { margin: 8px 0 0; color: var(--muted); max-width: 95ch }
 .status { color: var(--muted); font-size: 13px }
 </style>
 
@@ -113,21 +98,6 @@ summary { cursor: pointer; font-weight: 600 }
       <div class="hint" style="margin-top:8px">Click a mode name to show or hide all its curves; double-click a curve to show it alone. A curve draws in every row where that mode ran.</div>
     </div>
   </aside>
-      <section class="notes-box" id="notes-box" hidden aria-labelledby="notes-title">
-        <div class="notes-head"><h2 id="notes-title">Notes</h2><button class="small" id="notes-edit" type="button" hidden>Edit</button></div>
-        <div id="notes" class="notes-body"></div>
-        <div id="notes-editor" hidden>
-          <textarea id="notes-text" rows="12" aria-label="Notes (Markdown)"></textarea>
-          <label id="notes-token-row" hidden>GitHub token (kept in this browser only)
-            <input id="notes-token" type="password" autocomplete="off" spellcheck="false"></label>
-          <div class="row-btns">
-            <button class="small" id="notes-save" type="button">Save</button>
-            <button class="small" id="notes-cancel" type="button">Cancel</button>
-            <button class="small" id="notes-forget" type="button" hidden>Forget token</button>
-          </div>
-          <div class="hint" id="notes-msg" role="status"></div>
-        </div>
-      </section>
   </div>
 
   <main>
@@ -190,8 +160,6 @@ summary { cursor: pointer; font-weight: 600 }
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <script>
 (function () {
   const MEASURES = [['wrong', 'Wrong structure', 'fraction'], ['err', 'X→Y effect error', 'abs. error'], ['kl', 'KL from truth', 'bits'], ['ent', 'Structure entropy', 'bits']];
@@ -384,79 +352,7 @@ summary { cursor: pointer; font-weight: 600 }
     $('#status').textContent = `${n} of ${entries.length} curves shown`;
   }
 
-  // Notes: notes.md in the GitHub repository; everyone sees it read-only. Only someone with write access to the
-  // repository can save: the Edit button (shown after opening the page once with ?edit, or once a token is saved)
-  // commits through the GitHub API with a personal access token that stays in this browser's localStorage.
-  const REPO = 'russyoon/collective-causal-learning-graphs', NOTES_API = `https://api.github.com/repos/${REPO}/contents/notes.md`;
-  const TOKEN_KEY = 'notes-github-token';
-  const store = { get: k => { try { return localStorage.getItem(k) } catch (e) { return null } },
-    set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch (e) {} } };
-  function renderNotes(text) {
-    text = (text || '').trim();
-    $('#notes').innerHTML = text && typeof marked !== 'undefined' && typeof DOMPurify !== 'undefined'
-      ? DOMPurify.sanitize(marked.parse(text)) : '<p class="hint">No notes yet.</p>';
-  }
-  async function loadNotes() {
-    const owner = /[?&]edit\b/.test(location.search) || !!store.get(TOKEN_KEY);
-    try {
-      const res = await fetch('notes.md', { cache: 'no-store' });
-      if (!res.ok && !owner) return;
-      renderNotes(res.ok ? await res.text() : '');
-      $('#notes-box').hidden = false;
-      $('#notes-edit').hidden = !owner;
-    } catch (e) { /* no notes file here (e.g. the claude.ai copy): the section stays hidden */ }
-  }
-  const b64encode = t => { const b = new TextEncoder().encode(t); let s = ''; b.forEach(x => s += String.fromCharCode(x)); return btoa(s) };
-  const b64decode = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)));
-  let notesSha = null;
-  const ghHeaders = tok => ({ Accept: 'application/vnd.github+json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) });
-  function notesMsg(t) { $('#notes-msg').textContent = t }
-  function tokenUI() {
-    const has = !!store.get(TOKEN_KEY);
-    $('#notes-token-row').hidden = has; $('#notes-forget').hidden = !has;
-  }
-  async function openEditor() {
-    tokenUI(); notesMsg('Loading…');
-    $('#notes').hidden = true; $('#notes-editor').hidden = false; $('#notes-edit').hidden = true;
-    try {   // the newest text straight from the repository (the published page can lag a minute behind)
-      const res = await fetch(NOTES_API + '?ref=main&t=' + Date.now(), { headers: ghHeaders(store.get(TOKEN_KEY)), cache: 'no-store' });
-      if (res.ok) { const j = await res.json(); notesSha = j.sha; $('#notes-text').value = b64decode(j.content) }
-      else if (res.status === 404) { notesSha = null; $('#notes-text').value = '' }
-      else throw new Error('GitHub answered ' + res.status);
-      notesMsg('Markdown. Saving commits notes.md to the repository; the page updates for others within a minute or two.');
-    } catch (e) { notesMsg('Could not load the current notes: ' + e.message) }
-    $('#notes-text').focus();
-  }
-  function closeEditor() { $('#notes').hidden = false; $('#notes-editor').hidden = true; $('#notes-edit').hidden = false }
-  async function saveNotes() {
-    let tok = store.get(TOKEN_KEY) || $('#notes-token').value.trim();
-    if (!tok) { notesMsg('Paste a GitHub token with write access to this repository first.'); $('#notes-token').focus(); return }
-    const text = $('#notes-text').value;
-    notesMsg('Saving…'); $('#notes-save').disabled = true;
-    try {
-      const body = { message: 'Update notes', content: b64encode(text), branch: 'main', ...(notesSha ? { sha: notesSha } : {}) };
-      const res = await fetch(NOTES_API, { method: 'PUT', headers: { ...ghHeaders(tok), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      if (res.status === 401 || res.status === 403 || res.status === 404) {
-        store.set(TOKEN_KEY, null); tokenUI();
-        throw new Error(`GitHub refused the token (${res.status}). It needs Contents: read and write on ${REPO}.`);
-      }
-      if (res.status === 409 || res.status === 422) throw new Error('The notes changed elsewhere since you opened them. Cancel, then Edit again.');
-      if (!res.ok) throw new Error('GitHub answered ' + res.status);
-      notesSha = (await res.json()).content.sha;
-      store.set(TOKEN_KEY, tok); $('#notes-token').value = '';
-      renderNotes(text); closeEditor(); notesMsg('');
-    } catch (e) { notesMsg(e.message) }
-    $('#notes-save').disabled = false;
-  }
-  function wireNotes() {
-    $('#notes-edit').addEventListener('click', openEditor);
-    $('#notes-cancel').addEventListener('click', () => { closeEditor(); notesMsg('') });
-    $('#notes-save').addEventListener('click', saveNotes);
-    $('#notes-forget').addEventListener('click', () => { store.set(TOKEN_KEY, null); tokenUI(); notesMsg('Token removed from this browser.') });
-  }
-
   async function boot() {
-    wireNotes(); loadNotes();
     try {
       const res = await fetch('curves.json');
       if (!res.ok) throw new Error(res.status);
@@ -481,3 +377,4 @@ summary { cursor: pointer; font-weight: 600 }
   boot();
 })();
 </script>
+
