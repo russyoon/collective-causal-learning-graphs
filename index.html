@@ -136,6 +136,7 @@ summary { cursor: pointer; font-weight: 600 }
           <tr><th>Most seen<sup>9</sup></th><td>most-seen cell</td><td>1 / 8 cells</td><td>1, 0.1</td></tr>
           <tr><th>Belief</th><td>signed mean weight σ<sub>e</sub>μ<sub>e</sub> per edge</td><td>4 numbers</td><td>0.1, 0.5</td></tr>
           <tr><th>Structure</th><td>top structure's edge signs σ<sub>e</sub> ∈ {−1, 0, +1} + its probability</td><td>5 numbers</td><td>0.1, 0.5</td></tr>
+          <tr><th>Structure by similarity<sup>10</sup></th><td>same as Structure</td><td>5 numbers</td><td>0.1, 0.5</td></tr>
         </tbody>
       </table></div>
       <ol class="fnotes">
@@ -148,6 +149,7 @@ summary { cursor: pointer; font-weight: 600 }
         <li>Every agent observes every variable (X, U, V, Y).</li>
         <li>Meet every round: this round's counts. Gather then meet: the agent's counts, re-counted at every meeting.</li>
         <li>The cell the sender has seen most.</li>
+        <li>The listener spreads the leftover 1 − c (c = the sent probability) over the other structures in proportion to their similarity to the sent one, (1 − d/4)/26 with d = number of differing edges, instead of evenly. Meet every round only.</li>
       </ol>
       <p class="fnotes-tail">Measures: wrong structure = fraction of agents whose most probable structure is not the true one; X→Y effect error = |implied − true effect of X on Y|; KL = divergence of the agent's joint from the truth (bits). Curves: mean over worlds of the per-world agent mean, bands ±1 SE over worlds.</p>
     </details>
@@ -159,11 +161,11 @@ summary { cursor: pointer; font-weight: 600 }
 (function () {
   const MEASURES = [['wrong', 'Wrong structure', 'fraction'], ['err', 'X→Y effect error', 'abs. error'], ['kl', 'KL from truth', 'bits']];
   const ROWS = [['op', 'Meet every round'], ['tp', 'Gather then meet']];
-  const MODE_ORDER = ['none', 'fo1', 'fo1c', 'fo2', 'complete', 'minimal', 'ms4', 'ms1', 'belief', 'structure'];
+  const MODE_ORDER = ['none', 'fo1', 'fo1c', 'fo2', 'complete', 'minimal', 'ms4', 'ms1', 'belief', 'structure', 'similar'];
   // the curve list: group caption, mode row, the modes whose curves are that row's chips
   const ROWDEF = [['Benchmarks', 'No exchange', ['none']], ['Benchmarks', 'Full obs', ['fo1', 'fo1c', 'fo2']],
     ['Evidence', 'Complete', ['complete']], ['Evidence', 'Minimal', ['minimal']],
-    ['Evidence', 'Most seen', ['ms1']], ['Messages', 'Belief', ['belief']], ['Messages', 'Structure', ['structure']]];
+    ['Evidence', 'Most seen', ['ms1']], ['Messages', 'Belief', ['belief']], ['Messages', 'Structure', ['structure']], ['Messages', 'By similarity', ['similar']]];
   // opening view: no exchange, 2 chains (both rows)
   const DEFAULT = ['No exchange'];
 
