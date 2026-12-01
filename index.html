@@ -54,6 +54,13 @@ button.small { font: inherit; font-size: 12px; border: 1px solid var(--line); ba
 .vchip:focus-visible, .mname:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
 .hint { font-size: 11px; color: var(--muted) }
 main { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.notes-box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px }
+.notes-box h2 { font-size: 15px; margin: 0 0 6px }
+.notes-body { font-size: 13.5px; line-height: 1.55 }
+.notes-body > :first-child { margin-top: 0 } .notes-body > :last-child { margin-bottom: 0 }
+.notes-body h1, .notes-body h2, .notes-body h3 { font-size: 14px; margin: 12px 0 4px }
+.notes-body code { font-family: var(--mono, monospace); font-size: 12.5px }
+.notes-body a { color: var(--accent) }
 .plotwrap { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-width: 0 }
 #plot { width: 100%; height: 640px }
 @media (max-width: 900px) { #plot { height: 1100px } }
@@ -106,6 +113,11 @@ summary { cursor: pointer; font-weight: 600 }
     </div>
     <div class="plotwrap"><div id="plot" role="img" aria-label="Three accuracy measures over rounds, meet every round top row, gather then meet bottom row"></div></div>
 
+    <section class="notes-box" id="notes-box" hidden aria-labelledby="notes-title">
+      <h2 id="notes-title">Notes</h2>
+      <div id="notes" class="notes-body"></div>
+    </section>
+
     <details open>
       <summary>Key</summary>
       <h3 class="ktitle">Settings</h3>
@@ -157,6 +169,8 @@ summary { cursor: pointer; font-weight: 600 }
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <script>
 (function () {
   const MEASURES = [['wrong', 'Wrong structure', 'fraction'], ['err', 'X→Y effect error', 'abs. error'], ['kl', 'KL from truth', 'bits']];
@@ -336,7 +350,20 @@ summary { cursor: pointer; font-weight: 600 }
     $('#status').textContent = `${n} of ${entries.length} curves shown`;
   }
 
+  // notes.md lives only in the GitHub repository (its owner edits it there); everyone else sees it read-only.
+  async function loadNotes() {
+    try {
+      const res = await fetch('notes.md', { cache: 'no-store' });
+      if (!res.ok) return;
+      const text = (await res.text()).trim();
+      if (!text || typeof marked === 'undefined' || typeof DOMPurify === 'undefined') return;
+      $('#notes').innerHTML = DOMPurify.sanitize(marked.parse(text));
+      $('#notes-box').hidden = false;
+    } catch (e) { /* no notes file here: the section stays hidden */ }
+  }
+
   async function boot() {
+    loadNotes();
     try {
       const res = await fetch('curves.json');
       if (!res.ok) throw new Error(res.status);
