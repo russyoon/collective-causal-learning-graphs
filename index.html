@@ -62,8 +62,8 @@ main { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
 .notes-body code { font-family: var(--mono, monospace); font-size: 12.5px }
 .notes-body a { color: var(--accent) }
 .plotwrap { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-width: 0 }
-#plot { width: 100%; height: 640px }
-@media (max-width: 900px) { #plot { height: 1100px } }
+#plot { width: 100%; height: 940px }
+@media (max-width: 900px) { #plot { height: 2180px } }
 .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 13px; color: var(--muted) }
 .toolbar label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer }
 details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px }
@@ -85,7 +85,7 @@ summary { cursor: pointer; font-weight: 600 }
 
 <header>
   <h1>Interactive Result Graphs</h1>
-  <p>Collective causal learning project baseline runs. Two chains; top row meet every round, bottom row gather then meet. Pick curves in the list on the left; the list is the legend.</p>
+  <p>Collective causal learning project baseline runs. Rows: meet every round, gather then meet (two chains), and meet every round with three chains. Pick curves in the list on the left; the list is the legend.</p>
 </header>
 
 <div class="app">
@@ -101,7 +101,7 @@ summary { cursor: pointer; font-weight: 600 }
         <button class="small" id="reset" type="button">Reset view</button>
       </div>
       <div id="curves"></div>
-      <div class="hint" style="margin-top:8px">Click a mode name to show or hide all its curves; double-click a curve to show it alone. A curve draws in both rows where both designs ran.</div>
+      <div class="hint" style="margin-top:8px">Click a mode name to show or hide all its curves; double-click a curve to show it alone. A curve draws in every row where that mode ran.</div>
     </div>
   </aside>
 
@@ -111,7 +111,7 @@ summary { cursor: pointer; font-weight: 600 }
       <label><input type="checkbox" id="logy" checked> Log y axis</label>
       <span class="status" id="status"></span>
     </div>
-    <div class="plotwrap"><div id="plot" role="img" aria-label="Three accuracy measures over rounds, meet every round top row, gather then meet bottom row"></div></div>
+    <div class="plotwrap"><div id="plot" role="img" aria-label="Four measures over rounds; rows: meet every round, gather then meet, meet every round with three chains"></div></div>
 
     <section class="notes-box" id="notes-box" hidden aria-labelledby="notes-title">
       <h2 id="notes-title">Notes</h2>
@@ -122,17 +122,17 @@ summary { cursor: pointer; font-weight: 600 }
       <summary>Key</summary>
       <h3 class="ktitle">Settings</h3>
       <div class="tscroll"><table class="ktable">
-        <thead><tr><th></th><th>Meet every round</th><th>Gather then meet</th></tr></thead>
+        <thead><tr><th></th><th>Meet every round</th><th>Gather then meet</th><th>3 chains<sup>11</sup></th></tr></thead>
         <tbody>
-          <tr><th>Design<sup>1</sup></th><td>observe + exchange every round</td><td>observe once, then meet</td></tr>
-          <tr><th>Chains (structures)</th><td>X→U→Y, X→V→Y (81)</td><td>X→U→Y, X→V→Y (81)</td></tr>
-          <tr><th>Agents by type</th><td>10 XUY · 10 XVY</td><td>10 XUY · 10 XVY</td></tr>
-          <tr><th>Worlds<sup>2</sup></th><td>300</td><td>500</td></tr>
-          <tr><th>n_obs<sup>3</sup></th><td>10 / round</td><td>100 in round 0, none after</td></tr>
-          <tr><th>Rounds</th><td>500</td><td>round 0 (observing) + 500 meetings</td></tr>
-          <tr><th>p_talk<sup>4</sup></th><td>1</td><td>1</td></tr>
-          <tr><th>Grid points / weight</th><td>50</td><td>50</td></tr>
-          <tr><th>ε<sup>5</sup></th><td>–</td><td>0.1</td></tr>
+          <tr><th>Design<sup>1</sup></th><td>observe + exchange every round</td><td>observe once, then meet</td><td>meet every round</td></tr>
+          <tr><th>Chains (structures)</th><td>X→U→Y, X→V→Y (81)</td><td>X→U→Y, X→V→Y (81)</td><td>+ X→W→Y (729)</td></tr>
+          <tr><th>Agents by type</th><td>10 XUY · 10 XVY</td><td>10 XUY · 10 XVY</td><td>6 · 7 · 7, one type per chain</td></tr>
+          <tr><th>Worlds<sup>2</sup></th><td>300</td><td>500</td><td>300</td></tr>
+          <tr><th>n_obs<sup>3</sup></th><td>10 / round</td><td>100 in round 0, none after</td><td>10 / round</td></tr>
+          <tr><th>Rounds</th><td>500</td><td>round 0 (observing) + 500 meetings</td><td>1000</td></tr>
+          <tr><th>p_talk<sup>4</sup></th><td>1</td><td>1</td><td>1</td></tr>
+          <tr><th>Grid points / weight</th><td>50</td><td>50</td><td>10</td></tr>
+          <tr><th>ε<sup>5</sup></th><td>–</td><td>0.1</td><td>0.1</td></tr>
         </tbody>
       </table></div>
       <h3 class="ktitle">Modes</h3>
@@ -153,7 +153,7 @@ summary { cursor: pointer; font-weight: 600 }
       </table></div>
       <ol class="fnotes">
         <li>Meet every round: every round each agent observes, is paired, exchanges and updates. Gather then meet: agents observe alone once (round 0, one update), then meet in rounds 1–500 with no new data.</li>
-        <li>Each world's structure (uniform over 81) and present weights (Beta(2, 2)) are drawn from the agents' own prior.</li>
+        <li>Each world's structure (uniform over 81, or 729 with 3 chains) and present weights (Beta(2, 2)) are drawn from the agents' own prior.</li>
         <li>Observations per agent; gather then meet draws 10 × 10 in round 0. Full obs 2× n_obs doubles it (20 / round; 200 in round 0).</li>
         <li>Random partner every round; no exchange has p_talk = 0.</li>
         <li>Prior mass of a structure an agent first hears of from a partner.</li>
@@ -162,8 +162,9 @@ summary { cursor: pointer; font-weight: 600 }
         <li>Meet every round: this round's counts. Gather then meet: the agent's counts, re-counted at every meeting.</li>
         <li>The cell the sender has seen most.</li>
         <li>The listener spreads the leftover 1 − c (c = the sent probability) over the other structures in proportion to their similarity to the sent one, (1 − d/4)/26 with d = number of differing edges, instead of evenly. Meet every round only.</li>
+        <li>Scenario 1: no exchange, Belief and Structure at s=0.1 only. Belief sends 6 numbers and Structure 7 (6 edge signs + probability).</li>
       </ol>
-      <p class="fnotes-tail">Measures: wrong structure = fraction of agents whose most probable structure is not the true one; X→Y effect error = |implied − true effect of X on Y|; KL = divergence of the agent's joint from the truth (bits). Curves: mean over worlds of the per-world agent mean, bands ±1 SE over worlds.</p>
+      <p class="fnotes-tail">Measures: wrong structure = fraction of agents whose most probable structure is not the true one; X→Y effect error = |implied − true effect of X on Y|; KL = divergence of the agent's joint from the truth (bits); structure entropy = entropy of the agent's posterior over structures (bits; 0 = certain of one structure, log₂ 81 ≈ 6.3 = uniform), averaged over agents. Entropy needs the saved posterior traces; these runs saved none, so their entropy panel stays empty: meet every round Full obs 1× n_obs + complete; gather then meet Most seen (s=1, s=0.1), Complete and Minimal at s=0.1; all three-chain curves. Curves: mean over worlds of the per-world agent mean, bands ±1 SE over worlds.</p>
     </details>
   </main>
 </div>
@@ -173,8 +174,8 @@ summary { cursor: pointer; font-weight: 600 }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <script>
 (function () {
-  const MEASURES = [['wrong', 'Wrong structure', 'fraction'], ['err', 'X→Y effect error', 'abs. error'], ['kl', 'KL from truth', 'bits']];
-  const ROWS = [['op', 'Meet every round'], ['tp', 'Gather then meet']];
+  const MEASURES = [['wrong', 'Wrong structure', 'fraction'], ['err', 'X→Y effect error', 'abs. error'], ['kl', 'KL from truth', 'bits'], ['ent', 'Structure entropy', 'bits']];
+  const ROWS = [['op', 'Meet every round'], ['tp', 'Gather then meet'], ['c3', 'Meet every round · 3 chains']];
   const MODE_ORDER = ['none', 'fo1', 'fo1c', 'fo2', 'complete', 'minimal', 'ms4', 'ms1', 'belief', 'structure', 'similar'];
   // the curve list: group caption, mode row, the modes whose curves are that row's chips
   const ROWDEF = [['Benchmarks', 'No exchange', ['none']], ['Benchmarks', 'Full obs', ['fo1', 'fo1c', 'fo2']],
@@ -196,12 +197,12 @@ summary { cursor: pointer; font-weight: 600 }
   function width(c) { return c.mode === 'fo1' || c.mode === 'fo2' ? 2.6 : 1.8 }
   function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` }
 
-  const chainOk = c => chainsView === 'both' || String(c.chains) === chainsView;
+  const chainOk = c => true;   // three chains is its own row
   const passes = c => chainOk(c) && (c.family !== 'evidence' || filt.s.has(String(c.s)));
   const visible = c => checked.has(c.label) && passes(c);
 
   function swatch(c, w = 22) {
-    const d = SVG_DASH[dash(c)], m = c.chains === 3 ? `<circle cx="${w / 2}" cy="6" r="2.6" fill="var(--panel)" stroke="${c.color}" stroke-width="1.4"/>` : '';
+    const d = SVG_DASH[dash(c)], m = '';
     return `<svg width="${w}" height="12" viewBox="0 0 ${w} 12" aria-hidden="true"><line x1="1" y1="6" x2="${w - 1}" y2="6" stroke="${c.color}" stroke-width="${width(c)}" stroke-dasharray="${d}" stroke-linecap="round"/>${m}</svg>`;
   }
 
@@ -223,9 +224,9 @@ summary { cursor: pointer; font-weight: 600 }
     for (const c of curves) { if (!by.has(c.label)) by.set(c.label, []); by.get(c.label).push(c); }
     const sv = c => (c.s === null ? -1 : c.s === 1 ? 0 : 1);
     entries = [...by.entries()].map(([label, cs]) => ({ label, cs, rep: cs[0] }));
-    entries.sort((a, b) => a.rep.chains - b.rep.chains || MODE_ORDER.indexOf(a.rep.mode) - MODE_ORDER.indexOf(b.rep.mode) || sv(a.rep) - sv(b.rep));
+    entries.sort((a, b) => MODE_ORDER.indexOf(a.rep.mode) - MODE_ORDER.indexOf(b.rep.mode) || sv(a.rep) - sv(b.rep));
   }
-  const ROWNAME = { op: 'meet every round', tp: 'gather then meet' };
+  const ROWNAME = { op: 'meet every round', tp: 'gather then meet', c3: 'meet every round, 3 chains' };
   const shownEntries = () => entries.filter(e => e.cs.some(passes));
 
   function chipText(e) {
@@ -284,18 +285,24 @@ summary { cursor: pointer; font-weight: 600 }
   }
 
   // x axis: round r is drawn at r + 1 on a log axis, labelled with r
-  const TICKS = { op: [0, 1, 10, 100, 1000], tp: [0, 1, 10, 100, 500] };
+  const TICKS = { op: [0, 1, 10, 100, 1000], tp: [0, 1, 10, 100, 500], c3: [0, 1, 10, 100, 1000] };
   // y ticks on log axes: 1, 2, 3, 5, 7 times each power of ten, written out in full (0.05, not "5")
   const LOG_TICKS = [];
   for (let e = -5; e <= 0; e++) for (const m of [1, 2, 3, 5, 7]) LOG_TICKS.push(m * Math.pow(10, e));
 
   function traces() {
     const out = [], bands = $('#bands').checked;
-    const ROWI = { op: 0, tp: 1 };
+    const ROWI = { op: 0, tp: 1, c3: 2 };
+    // one empty trace per panel so a panel with no data (e.g. entropy without saved traces) still keeps its place
+    for (let n = 1; n <= ROWS.length * 4; n++) {
+      const ax = n === 1 ? '' : n;
+      out.push({ x: [1], y: [null], xaxis: 'x' + ax, yaxis: 'y' + ax, type: 'scatter', mode: 'lines', hoverinfo: 'skip', showlegend: false });
+    }
     for (const c of curves) {
       const vis = visible(c), r = ROWI[c.row];
       MEASURES.forEach(([k], j) => {
-        const n = r * 3 + j + 1, ax = n === 1 ? '' : n;
+        if (!c[k]) return;   // entropy exists only where the run saved posterior traces
+        const n = r * 4 + j + 1, ax = n === 1 ? '' : n;
         const x = c.x.map(v => v + 1), y = c[k], se = c[k + '_se'];
         if (bands) {
           out.push({ x, y: y.map((v, i) => v + se[i]), xaxis: 'x' + ax, yaxis: 'y' + ax, mode: 'lines', line: { width: 0 },
@@ -306,11 +313,6 @@ summary { cursor: pointer; font-weight: 600 }
         out.push({ x, y, customdata: c.x.map((rr, i) => [rr, se[i]]), xaxis: 'x' + ax, yaxis: 'y' + ax, type: 'scatter',
           mode: 'lines', name: c.label, line: { color: c.color, width: width(c), dash: dash(c) }, visible: vis, showlegend: false,
           hovertemplate: `<b>${c.label}</b><br>round %{customdata[0]}<br>%{y:.4g} ± %{customdata[1]:.2g}<extra></extra>` });
-        if (c.chains === 3) {
-          const pick = [1, 3, 10, 30, 100, 300, 999].map(t => c.x.findIndex(v => v >= t)).filter(i => i >= 0);
-          out.push({ x: pick.map(i => x[i]), y: pick.map(i => y[i]), xaxis: 'x' + ax, yaxis: 'y' + ax, type: 'scatter', mode: 'markers',
-            marker: { symbol: 'circle-open', size: 6, color: c.color, line: { width: 1.5 } }, hoverinfo: 'skip', showlegend: false, visible: vis });
-        }
       });
     }
     return out;
@@ -320,19 +322,26 @@ summary { cursor: pointer; font-weight: 600 }
     const fg = css('--fg'), muted = css('--muted'), grid = css('--grid'), panel = css('--panel'), logy = $('#logy').checked;
     const narrow = window.matchMedia('(max-width: 900px)').matches;
     const L = { paper_bgcolor: panel, plot_bgcolor: panel, font: { family: css('--sans'), color: fg, size: 12 }, hovermode: 'closest',
-      margin: { l: 56, r: 12, t: 46, b: 44 }, showlegend: false,
-      grid: narrow ? { rows: 6, columns: 1, pattern: 'independent', ygap: 0.42 } : { rows: 2, columns: 3, pattern: 'independent', xgap: 0.2, ygap: 0.36 },
+      margin: { l: 56, r: 12, t: 64, b: 44 }, showlegend: false,
+      grid: narrow ? { rows: 12, columns: 1, pattern: 'independent', ygap: 0.5 } : { rows: 3, columns: 4, pattern: 'independent', xgap: 0.2, ygap: 0.42 },
       hoverlabel: { font: { family: css('--sans'), size: 12 } }, annotations: [] };
-    for (let r = 0; r < 2; r++) for (let j = 0; j < 3; j++) {
-      const n = r * 3 + j + 1, ax = n === 1 ? '' : n, rowKey = ROWS[r][0];
+    for (let r = 0; r < ROWS.length; r++) for (let j = 0; j < 4; j++) {
+      const n = r * 4 + j + 1, ax = n === 1 ? '' : n, rowKey = ROWS[r][0];
       const ticks = TICKS[rowKey];
-      L['xaxis' + ax] = { type: 'log', tickvals: ticks.map(t => t + 1), ticktext: ticks.map(String), range: [0, Math.log10(rowKey === 'op' ? 1001 : 501)],
+      L['xaxis' + ax] = { type: 'log', tickvals: ticks.map(t => t + 1), ticktext: ticks.map(String), range: [0, Math.log10(rowKey === 'tp' ? 501 : 1001)],
         gridcolor: grid, zeroline: false, linecolor: grid, tickfont: { color: muted }, title: { text: 'round', font: { size: 11, color: muted }, standoff: 4 } };
       L['yaxis' + ax] = { type: logy ? 'log' : 'linear', gridcolor: grid, zeroline: false, linecolor: grid, tickfont: { color: muted }, exponentformat: 'none',
         ...(logy ? { tickmode: 'array', tickvals: LOG_TICKS, ticktext: LOG_TICKS.map(v => String(+v.toPrecision(1))) } : {}),
         title: { text: MEASURES[j][2], font: { size: 11, color: muted }, standoff: 4 } };
-      L.annotations.push({ text: `<b>${ROWS[r][1]}</b> · ${MEASURES[j][1]}`, xref: `x${ax} domain`, yref: `y${ax} domain`, x: 0, y: 1.02,
-        xanchor: 'left', yanchor: 'bottom', showarrow: false, font: { size: 12.5, color: fg } });
+      L.annotations.push({ text: MEASURES[j][1], xref: `x${ax} domain`, yref: `y${ax} domain`, x: 0, y: 1.02,
+        xanchor: 'left', yanchor: 'bottom', showarrow: false, font: { size: 12, color: fg } });
+      if (j === 3 && !curves.some(c => c.row === rowKey && c.ent)) {   // this run saved no posterior traces
+        L['yaxis' + ax].showticklabels = false; L['xaxis' + ax].showticklabels = false;
+        L.annotations.push({ text: 'not available:<br>no posterior traces saved', xref: `x${ax} domain`, yref: `y${ax} domain`, x: 0.5, y: 0.5,
+          showarrow: false, font: { size: 12, color: muted } });
+      }
+      if (j === 0 || narrow) L.annotations.push({ text: `<b>${ROWS[r][1]}</b>`, xref: `x${ax} domain`, yref: `y${ax} domain`, x: 0,
+        y: narrow ? 1.16 : 1.13, xanchor: 'left', yanchor: 'bottom', showarrow: false, font: { size: 13.5, color: fg } });
     }
     return L;
   }
