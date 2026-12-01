@@ -273,7 +273,7 @@ summary { cursor: pointer; font-weight: 600 }
   }
 
   // x axis: round r is drawn at r + 1 on a log axis, labelled with r
-  const TICKS = { op: [0, 1, 10, 100, 1000], tp: [0, 1, 10, 100, 500], c3: [0, 1, 10, 100, 1000] };
+  const TICKS = { op: [0, 1, 10, 100, 500], tp: [0, 1, 10, 100, 500], c3: [0, 1, 10, 100, 1000] };
   // y ticks on log axes: 1, 2, 3, 5, 7 times each power of ten, written out in full (0.05, not "5")
   const LOG_TICKS = [];
   for (let e = -5; e <= 0; e++) for (const m of [1, 2, 3, 5, 7]) LOG_TICKS.push(m * Math.pow(10, e));
@@ -316,7 +316,7 @@ summary { cursor: pointer; font-weight: 600 }
     for (let r = 0; r < ROWS.length; r++) for (let j = 0; j < 4; j++) {
       const n = r * 4 + j + 1, ax = n === 1 ? '' : n, rowKey = ROWS[r][0];
       const ticks = TICKS[rowKey];
-      L['xaxis' + ax] = { type: 'log', tickvals: ticks.map(t => t + 1), ticktext: ticks.map(String), range: [0, Math.log10(rowKey === 'tp' ? 501 : 1001)],
+      L['xaxis' + ax] = { type: 'log', tickvals: ticks.map(t => t + 1), ticktext: ticks.map(String), range: [0, Math.log10(rowKey === 'c3' ? 1001 : 501)],
         gridcolor: grid, zeroline: false, linecolor: grid, tickfont: { color: muted }, title: { text: 'round', font: { size: 11, color: muted }, standoff: 4 } };
       L['yaxis' + ax] = { type: logy ? 'log' : 'linear', gridcolor: grid, zeroline: false, linecolor: grid, tickfont: { color: muted }, exponentformat: 'none',
         ...(logy ? { tickmode: 'array', tickvals: LOG_TICKS, ticktext: LOG_TICKS.map(v => String(+v.toPrecision(1))) } : {}),
