@@ -25,9 +25,10 @@ h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.01em; text
 header p { margin: 0; color: var(--muted); max-width: 80ch }
 .app { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start }
 @media (max-width: 900px) { .app { grid-template-columns: minmax(0, 1fr) } }
-aside { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 12px;
-  position: sticky; top: env(safe-area-inset-top, 0px); max-height: calc(100vh - 32px); overflow: auto }
-@media (max-width: 900px) { aside { position: static; max-height: none } }
+.side { display: flex; flex-direction: column; gap: 12px; position: sticky; top: env(safe-area-inset-top, 0px);
+  max-height: calc(100vh - 32px); overflow: auto }
+@media (max-width: 900px) { .side { position: static; max-height: none } }
+aside { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 12px }
 .label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px }
 .chips { display: flex; flex-wrap: wrap; gap: 4px }
 .chip { font: inherit; font-size: 12px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); border-radius: 999px;
@@ -54,9 +55,9 @@ button.small { font: inherit; font-size: 12px; border: 1px solid var(--line); ba
 .vchip:focus-visible, .mname:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
 .hint { font-size: 11px; color: var(--muted) }
 main { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
-.notes-box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px }
-.notes-box h2 { font-size: 15px; margin: 0 0 6px }
-.notes-body { font-size: 13.5px; line-height: 1.55 }
+.notes-box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px }
+.notes-box h2 { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px }
+.notes-body { font-size: 13px; line-height: 1.5; overflow-wrap: anywhere }
 .notes-body > :first-child { margin-top: 0 } .notes-body > :last-child { margin-bottom: 0 }
 .notes-body h1, .notes-body h2, .notes-body h3 { font-size: 14px; margin: 12px 0 4px }
 .notes-body code { font-family: var(--mono, monospace); font-size: 12.5px }
@@ -89,6 +90,7 @@ summary { cursor: pointer; font-weight: 600 }
 </header>
 
 <div class="app">
+  <div class="side">
   <aside aria-label="Curve controls">
     <div>
       <div class="label">Evidence s</div>
@@ -104,6 +106,11 @@ summary { cursor: pointer; font-weight: 600 }
       <div class="hint" style="margin-top:8px">Click a mode name to show or hide all its curves; double-click a curve to show it alone. A curve draws in every row where that mode ran.</div>
     </div>
   </aside>
+      <section class="notes-box" id="notes-box" hidden aria-labelledby="notes-title">
+        <h2 id="notes-title">Notes</h2>
+        <div id="notes" class="notes-body"></div>
+      </section>
+  </div>
 
   <main>
     <div class="toolbar">
@@ -112,11 +119,6 @@ summary { cursor: pointer; font-weight: 600 }
       <span class="status" id="status"></span>
     </div>
     <div class="plotwrap"><div id="plot" role="img" aria-label="Four measures over rounds; rows: meet every round, gather then meet, meet every round with three chains"></div></div>
-
-    <section class="notes-box" id="notes-box" hidden aria-labelledby="notes-title">
-      <h2 id="notes-title">Notes</h2>
-      <div id="notes" class="notes-body"></div>
-    </section>
 
     <details open>
       <summary>Key</summary>
