@@ -102,7 +102,7 @@ summary { cursor: pointer; font-weight: 600 }
   </aside>
   <aside aria-label="Curve controls">
     <div>
-      <div class="label">Evidence s</div>
+      <div class="label">s</div>
       <div class="chips" id="f-s"></div>
     </div>
     <div>
@@ -154,8 +154,8 @@ summary { cursor: pointer; font-weight: 600 }
           <tr><th>Complete<sup>8</sup></th><td>count table</td><td>8 / 8 cells</td><td>1, 0.1</td></tr>
           <tr><th>Minimal</th><td>random cell</td><td>1 / 8 cells</td><td>1, 0.1</td></tr>
           <tr><th>Most seen<sup>9</sup></th><td>most-seen cell</td><td>1 / 8 cells</td><td>1, 0.1</td></tr>
-          <tr><th>Belief</th><td>signed mean weight σ<sub>e</sub>μ<sub>e</sub> per edge</td><td>4 numbers</td><td>0.1, 0.5</td></tr>
-          <tr><th>Structure</th><td>top structure's edge signs σ<sub>e</sub> ∈ {−1, 0, +1} + its probability</td><td>5 numbers</td><td>0.1, 0.5</td></tr>
+          <tr><th>Belief</th><td>signed mean weight σ<sub>e</sub>μ<sub>e</sub> per edge</td><td>4 numbers</td><td>1, 0.1</td></tr>
+          <tr><th>Structure</th><td>top structure's edge signs σ<sub>e</sub> ∈ {−1, 0, +1} + its probability</td><td>5 numbers</td><td>1, 0.1</td></tr>
         </tbody>
       </table></div>
       <ol class="fnotes">
@@ -164,7 +164,7 @@ summary { cursor: pointer; font-weight: 600 }
         <li>Observations per agent; gather then meet draws 10 × 10 in round 0. Full obs 2× n_obs doubles it (20 / round; 200 in round 0).</li>
         <li>Random partner every round; no exchange has p_talk = 0.</li>
         <li>Prior mass of a structure an agent first hears of from a partner.</li>
-        <li>Evidence: a received count is worth s own observations (names omit s=1). Belief and Structure: weight on the message, 1 − s on own belief (names omit s=0.1). Non-default s is dashed.</li>
+        <li>How much a partner's input counts next to the agent's own, in every mode (1 = as much as its own). Evidence: a received count is worth s own observations. Belief and Structure: weight 1 / (1 + s) on own belief, s / (1 + s) on the message. Names omit s=1; s=0.1 is dashed.</li>
         <li>Every agent observes every variable (X, U, V, Y).</li>
         <li>Meet every round: this round's counts. Gather then meet: the agent's counts, re-counted at every meeting.</li>
         <li>The cell the sender has seen most.</li>
@@ -208,7 +208,7 @@ summary { cursor: pointer; font-weight: 600 }
   const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
   function dash(c) {
-    const alt = c.s !== null && ((c.family === 'evidence' && c.s !== 1) || (c.family === 'belief' && c.s !== 0.1));
+    const alt = c.s !== null && c.s !== 1;
     const once = c.counting === 'once';
     return alt && once ? 'dashdot' : once ? 'dot' : alt ? 'dash' : 'solid';
   }
@@ -217,7 +217,7 @@ summary { cursor: pointer; font-weight: 600 }
   function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` }
 
   const chainOk = c => true;
-  const passes = c => chainOk(c) && (c.family !== 'evidence' || filt.s.has(String(c.s))) && (!c.counting || filt.c.has(c.counting));
+  const passes = c => chainOk(c) && (c.s === null || filt.s.has(String(c.s))) && (!c.counting || filt.c.has(c.counting));
   const visible = c => checked.has(c.label) && passes(c);
 
   function swatch(c, w = 22) {
