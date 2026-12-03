@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: control rail on the left (filters, the curve list that is the legend), 3×5 plot grid on the right; stacks at phone width. */
+/* Layout: control rail on the left (filters, the curve list that is the legend), 2×5 plot grid on the right; stacks at phone width. */
 :root {
   --bg: #f7f8fa; --panel: #ffffff; --fg: #1b1f24; --muted: #5d6673; --line: #dde1e7; --accent: #1f63a8;
   --chip: #eef1f5; --chip-on: #1f63a8; --chip-on-fg: #ffffff; --grid: #e6e9ee; --zero: #c9ced6;
@@ -77,7 +77,7 @@ summary { cursor: pointer; font-weight: 600 }
 
 <header>
   <h1>Illustrative Runs</h1>
-  <p>One fixed world structure: X → U → Y generative (+, +) and X → V → Y preventive (+, −); every world draws its four edge strengths from Beta(2, 2). Rows: meet every round, and gather then meet at ε = 0.1 and 0.01. Pick curves in the list on the left (the list is the legend), and which rows and columns of panels to draw.</p>
+  <p>One fixed world structure: X → U → Y generative (+, +) and X → V → Y preventive (+, −); every world draws its four edge strengths from Beta(2, 2). Rows: meet every round, and gather then meet at ε = 0.1. Pick curves in the list on the left (the list is the legend), and which rows and columns of panels to draw.</p>
   <p class="status" id="built"></p>
 </header>
 
@@ -93,7 +93,7 @@ summary { cursor: pointer; font-weight: 600 }
       <div class="chips" id="f-cols"></div>
     </div>
     <div class="row-btns">
-      <button class="small" id="panels-all" type="button">All 15 panels</button>
+      <button class="small" id="panels-all" type="button">All 10 panels</button>
     </div>
   </aside>
   <aside aria-label="Curve controls">
@@ -123,7 +123,7 @@ summary { cursor: pointer; font-weight: 600 }
       <label><input type="checkbox" id="logy" checked> Log y axis</label>
       <span class="status" id="status"></span>
     </div>
-    <div class="plotwrap"><div id="plot" role="img" aria-label="Five measures over rounds; rows: meet every round, gather then meet at epsilon 0.1, gather then meet at epsilon 0.01"></div></div>
+    <div class="plotwrap"><div id="plot" role="img" aria-label="Five measures over rounds; rows: meet every round, gather then meet at epsilon 0.1"></div></div>
 
     <details open>
       <summary>Key</summary>
@@ -140,7 +140,7 @@ summary { cursor: pointer; font-weight: 600 }
           <tr><th>Rounds</th><td>1000</td><td>round 0 (observing) + 1000 meetings</td></tr>
           <tr><th>p_talk<sup>4</sup></th><td>1</td><td>1</td></tr>
           <tr><th>Grid points / weight</th><td>50</td><td>50</td></tr>
-          <tr><th>ε<sup>5</sup></th><td>–</td><td>0.1 (middle row), 0.01 (bottom row)</td></tr>
+          <tr><th>ε<sup>5</sup></th><td>–</td><td>0.1</td></tr>
         </tbody>
       </table></div>
       <h3 class="ktitle">Modes</h3>
@@ -171,7 +171,7 @@ summary { cursor: pointer; font-weight: 600 }
         <li>The cell the sender has seen most.</li>
         <li>The listener spreads the leftover 1 − c (c = the sent probability) over the other structures in proportion to their similarity to the sent one, (1 − d/4)/26 with d = number of differing edges, instead of evenly. Meet every round only (the gather-then-meet code has no such rule yet).</li>
       </ol>
-      <p class="fnotes-tail">Measures: wrong structure = fraction of agents whose most probable structure is not the true one; X→Y effect error = |implied − true effect of X on Y|; KL = divergence of the agent's joint from the truth (bits); posterior entropy = entropy of each agent's posterior over the 81 structures (bits; 0 = certain of one structure; the axis ends at log₂ 81 ≈ 6.34 = uniform), averaged over agents (within an agent: how unsure it is); agents' disagreement = entropy of how the 20 agents of a world are spread over the structures they name most probable (bits; 0 = all name the same structure, log₂ 20 ≈ 4.32 = all different; a world with every agent wrong in the same way also scores 0). On the log axis the entropy panels start at 0.001 and 0.01 bits; exact zeros show with the log axis off. Curves: mean over worlds of the per-world value, bands ±1 SE over worlds. While the run is going, a curve appears once all 300 of its worlds are done.</p>
+      <p class="fnotes-tail">Measures: wrong structure = fraction of agents whose most probable structure is not the true one; X→Y effect error = |implied − true effect of X on Y|; KL = divergence of the agent's joint from the truth (bits); posterior entropy = entropy of each agent's posterior over the 81 structures (bits; 0 = certain of one structure; the axis ends at log₂ 81 ≈ 6.34 = uniform), averaged over agents (within an agent: how unsure it is); agents' disagreement = entropy of how the 20 agents of a world are spread over the structures they name most probable (bits; 0 = all name the same structure, log₂ 20 ≈ 4.32 = all different; a world with every agent wrong in the same way also scores 0). On the log axis the entropy panels start at 0.001 and 0.01 bits; exact zeros show with the log axis off. Curves: mean over worlds of the per-world value, bands ±1 SE over worlds.</p>
     </details>
   </main>
 </div>
@@ -182,7 +182,7 @@ summary { cursor: pointer; font-weight: 600 }
   const MEASURES = [['wrong', 'Wrong structure', 'fraction'], ['err', 'X→Y effect error', 'abs. error'], ['kl', 'KL from truth', 'bits'],
     ['ent', 'Posterior entropy', 'bits'], ['ment', "Agents' disagreement", 'bits']];
   const NM = MEASURES.length;
-  const ROWS = [['op', 'Meet every round'], ['tp0.1', 'Gather then meet · ε = 0.1'], ['tp0.01', 'Gather then meet · ε = 0.01']];
+  const ROWS = [['op', 'Meet every round'], ['tp0.1', 'Gather then meet · ε = 0.1']];
   const ROWI = Object.fromEntries(ROWS.map(([k], i) => [k, i]));
   const MODE_ORDER = ['none', 'fo1', 'fo1c', 'fo2', 'complete', 'minimal', 'ms1', 'belief', 'structure', 'similar'];
   // the curve list: group caption, mode row, the modes whose curves are that row's chips
@@ -194,7 +194,7 @@ summary { cursor: pointer; font-weight: 600 }
 
   let curves = [], checked = new Set(), chainsView = '2';
   const filt = { s: new Set(['1', '0.1']), c: new Set(['re-counted', 'once']) };
-  // which rows and columns of the 3×5 grid are drawn (indices into ROWS and MEASURES, as strings)
+  // which rows and columns of the 2×5 grid are drawn (indices into ROWS and MEASURES, as strings)
   const panels = { rows: new Set(ROWS.map((_, i) => String(i))), cols: new Set(MEASURES.map((_, i) => String(i))) };
   const selRows = () => ROWS.map((_, i) => i).filter(i => panels.rows.has(String(i)));
   const selCols = () => MEASURES.map((_, i) => i).filter(i => panels.cols.has(String(i)));
@@ -213,7 +213,7 @@ summary { cursor: pointer; font-weight: 600 }
   function width(c) { return c.mode === 'fo1' || c.mode === 'fo2' ? 2.6 : 1.8 }
   function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` }
 
-  const chainOk = c => true;   // three chains is its own row
+  const chainOk = c => true;
   const passes = c => chainOk(c) && (c.family !== 'evidence' || filt.s.has(String(c.s))) && (!c.counting || filt.c.has(c.counting));
   const visible = c => checked.has(c.label) && passes(c);
 
@@ -242,7 +242,7 @@ summary { cursor: pointer; font-weight: 600 }
     entries = [...by.entries()].map(([label, cs]) => ({ label, cs, rep: cs[0] }));
     entries.sort((a, b) => MODE_ORDER.indexOf(a.rep.mode) - MODE_ORDER.indexOf(b.rep.mode) || sv(a.rep) - sv(b.rep));
   }
-  const ROWNAME = { op: 'meet every round', 'tp0.1': 'gather then meet, ε = 0.1', 'tp0.01': 'gather then meet, ε = 0.01' };
+  const ROWNAME = { op: 'meet every round', 'tp0.1': 'gather then meet, ε = 0.1' };
   const shownEntries = () => entries.filter(e => e.cs.some(passes));
 
   function chipText(e) {
@@ -300,7 +300,7 @@ summary { cursor: pointer; font-weight: 600 }
   function renderFilters() {
     chipGroup($('#f-s'), [['1', 's=1'], ['0.1', 's=0.1']], filt.s, refresh);
     chipGroup($('#f-c'), [['re-counted', 're-counted'], ['once', 'counted once']], filt.c, refresh);
-    chipGroup($('#f-rows'), [['0', 'Meet every round'], ['1', 'Gather then meet ε = 0.1'], ['2', 'Gather then meet ε = 0.01']], panels.rows, draw);
+    chipGroup($('#f-rows'), [['0', 'Meet every round'], ['1', 'Gather then meet ε = 0.1']], panels.rows, draw);
     chipGroup($('#f-cols'), MEASURES.map(([, name], i) => [String(i), name]), panels.cols, draw);
   }
 
