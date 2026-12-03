@@ -106,10 +106,6 @@ summary { cursor: pointer; font-weight: 600 }
       <div class="chips" id="f-s"></div>
     </div>
     <div>
-      <div class="label">Evidence counting (gather then meet)</div>
-      <div class="chips" id="f-c"></div>
-    </div>
-    <div>
       <div class="row-btns" style="margin-bottom:8px">
         <button class="small" id="show-all" type="button">Show all</button>
         <button class="small" id="hide-all" type="button">Hide all</button>
@@ -160,7 +156,6 @@ summary { cursor: pointer; font-weight: 600 }
           <tr><th>Most seen<sup>9</sup></th><td>most-seen cell</td><td>1 / 8 cells</td><td>1, 0.1</td></tr>
           <tr><th>Belief</th><td>signed mean weight σ<sub>e</sub>μ<sub>e</sub> per edge</td><td>4 numbers</td><td>0.1, 0.5</td></tr>
           <tr><th>Structure</th><td>top structure's edge signs σ<sub>e</sub> ∈ {−1, 0, +1} + its probability</td><td>5 numbers</td><td>0.1, 0.5</td></tr>
-          <tr><th>Structure by similarity<sup>10</sup></th><td>same as Structure</td><td>5 numbers</td><td>0.1, 0.5</td></tr>
         </tbody>
       </table></div>
       <ol class="fnotes">
@@ -171,9 +166,8 @@ summary { cursor: pointer; font-weight: 600 }
         <li>Prior mass of a structure an agent first hears of from a partner.</li>
         <li>Evidence: a received count is worth s own observations (names omit s=1). Belief and Structure: weight on the message, 1 − s on own belief (names omit s=0.1). Non-default s is dashed.</li>
         <li>Every agent observes every variable (X, U, V, Y).</li>
-        <li>Meet every round: this round's counts. Gather then meet: the agent's counts, either re-counted at every meeting or counted once (each partner's cell is added only the first time; dotted lines).</li>
+        <li>Meet every round: this round's counts. Gather then meet: the agent's counts, re-counted at every meeting.</li>
         <li>The cell the sender has seen most.</li>
-        <li>The listener spreads the leftover 1 − c (c = the sent probability) over the other structures in proportion to their similarity to the sent one, (1 − d/4)/26 with d = number of differing edges, instead of evenly. Meet every round only (the gather-then-meet code has no such rule yet).</li>
       </ol>
       <p class="fnotes-tail">Measures: wrong structure = fraction of agents whose most probable structure is not the true one; X→Y effect error = |implied − true effect of X on Y|; KL = divergence of the agent's joint from the truth (bits); posterior entropy = entropy of each agent's posterior over the 81 structures (bits; 0 = certain of one structure; the axis ends at log₂ 81 ≈ 6.34 = uniform), averaged over agents (within an agent: how unsure it is); agents' disagreement = entropy of how the 20 agents of a world are spread over the structures they name most probable (bits; 0 = all name the same structure, log₂ 20 ≈ 4.32 = all different; a world with every agent wrong in the same way also scores 0). On the log axis the entropy panels start at 0.001 and 0.01 bits; exact zeros show with the log axis off. Curves: mean over worlds of the per-world value, bands ±1 SE over worlds. Final spread panels: for each shown curve, the distribution over the 300 worlds of the world's last-round value (mean over its 20 agents), drawn as a sideways histogram scaled to its own tallest bar (no smoothing); dark line = mean over worlds; on wrong structure the numbers above and below give the share of worlds with every agent wrong and every agent right (shown while the panel holds at most 10 curves). Effect error and KL follow the Log y axis switch; worlds below the lowest bin (including exact zeros) are counted in it.</p>
     </details>
@@ -193,11 +187,11 @@ summary { cursor: pointer; font-weight: 600 }
   const NM = MEASURES.length;
   const ROWS = [['op', 'Meet every round'], ['tp0.1', 'Gather then meet · ε = 0.1']];
   const ROWI = Object.fromEntries(ROWS.map(([k], i) => [k, i]));
-  const MODE_ORDER = ['none', 'fo1', 'fo1c', 'fo2', 'complete', 'minimal', 'ms1', 'belief', 'structure', 'similar'];
+  const MODE_ORDER = ['none', 'fo1', 'fo1c', 'fo2', 'complete', 'minimal', 'ms1', 'belief', 'structure'];
   // the curve list: group caption, mode row, the modes whose curves are that row's chips
   const ROWDEF = [['Benchmarks', 'No exchange', ['none']], ['Benchmarks', 'Full obs', ['fo1', 'fo1c', 'fo2']],
     ['Evidence', 'Complete', ['complete']], ['Evidence', 'Minimal', ['minimal']],
-    ['Evidence', 'Most seen', ['ms1']], ['Messages', 'Belief', ['belief']], ['Messages', 'Structure', ['structure']], ['Messages', 'By similarity', ['similar']]];
+    ['Evidence', 'Most seen', ['ms1']], ['Messages', 'Belief', ['belief']], ['Messages', 'Structure', ['structure']]];
   // opening view: no exchange, the benchmark, complete evidence, belief and structure messages
   const DEFAULT = ['No exchange', 'Full obs 2× n_obs', 'Complete', 'Belief', 'Structure'];
 
@@ -302,13 +296,12 @@ summary { cursor: pointer; font-weight: 600 }
 
   function resetView() {
     checked = new Set(DEFAULT); chainsView = '2';
-    panels.rows = new Set(ROWS.map((_, i) => String(i))); panels.cols = new Set(DEFAULT_COLS); filt.s = new Set(['1', '0.1']); filt.c = new Set(['re-counted', 'once']);
+    panels.rows = new Set(ROWS.map((_, i) => String(i))); panels.cols = new Set(DEFAULT_COLS); filt.s = new Set(['1', '0.1']);
     renderFilters(); refresh();
   }
 
   function renderFilters() {
     chipGroup($('#f-s'), [['1', 's=1'], ['0.1', 's=0.1']], filt.s, refresh);
-    chipGroup($('#f-c'), [['re-counted', 're-counted'], ['once', 'counted once']], filt.c, refresh);
     chipGroup($('#f-rows'), [['0', 'Meet every round'], ['1', 'Gather then meet ε = 0.1']], panels.rows, draw);
     chipGroup($('#f-cols'), MEASURES.map(([, name], i) => [String(i), name]).filter((_, i) => !isFinal(i)), panels.cols, draw);
     chipGroup($('#f-final'), MEASURES.map(([, name], i) => [String(i), name.replace('Final: ', '')]).filter((_, i) => isFinal(i)), panels.cols, draw);
