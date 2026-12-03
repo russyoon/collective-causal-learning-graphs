@@ -92,8 +92,12 @@ summary { cursor: pointer; font-weight: 600 }
       <div class="label">Columns</div>
       <div class="chips" id="f-cols"></div>
     </div>
+    <div>
+      <div class="label">Final spread over worlds (last round)</div>
+      <div class="chips" id="f-final"></div>
+    </div>
     <div class="row-btns">
-      <button class="small" id="panels-all" type="button">All 10 panels</button>
+      <button class="small" id="panels-all" type="button">All curve panels</button>
     </div>
   </aside>
   <aside aria-label="Curve controls">
@@ -171,7 +175,7 @@ summary { cursor: pointer; font-weight: 600 }
         <li>The cell the sender has seen most.</li>
         <li>The listener spreads the leftover 1 − c (c = the sent probability) over the other structures in proportion to their similarity to the sent one, (1 − d/4)/26 with d = number of differing edges, instead of evenly. Meet every round only (the gather-then-meet code has no such rule yet).</li>
       </ol>
-      <p class="fnotes-tail">Measures: wrong structure = fraction of agents whose most probable structure is not the true one; X→Y effect error = |implied − true effect of X on Y|; KL = divergence of the agent's joint from the truth (bits); posterior entropy = entropy of each agent's posterior over the 81 structures (bits; 0 = certain of one structure; the axis ends at log₂ 81 ≈ 6.34 = uniform), averaged over agents (within an agent: how unsure it is); agents' disagreement = entropy of how the 20 agents of a world are spread over the structures they name most probable (bits; 0 = all name the same structure, log₂ 20 ≈ 4.32 = all different; a world with every agent wrong in the same way also scores 0). On the log axis the entropy panels start at 0.001 and 0.01 bits; exact zeros show with the log axis off. Curves: mean over worlds of the per-world value, bands ±1 SE over worlds.</p>
+      <p class="fnotes-tail">Measures: wrong structure = fraction of agents whose most probable structure is not the true one; X→Y effect error = |implied − true effect of X on Y|; KL = divergence of the agent's joint from the truth (bits); posterior entropy = entropy of each agent's posterior over the 81 structures (bits; 0 = certain of one structure; the axis ends at log₂ 81 ≈ 6.34 = uniform), averaged over agents (within an agent: how unsure it is); agents' disagreement = entropy of how the 20 agents of a world are spread over the structures they name most probable (bits; 0 = all name the same structure, log₂ 20 ≈ 4.32 = all different; a world with every agent wrong in the same way also scores 0). On the log axis the entropy panels start at 0.001 and 0.01 bits; exact zeros show with the log axis off. Curves: mean over worlds of the per-world value, bands ±1 SE over worlds. Final spread panels: for each shown curve, the distribution over the 300 worlds of the world's last-round value (mean over its 20 agents), drawn as a sideways histogram scaled to its own tallest bar (no smoothing); dark line = mean over worlds; on wrong structure the numbers above and below give the share of worlds with every agent wrong and every agent right (shown while the panel holds at most 10 curves). Effect error and KL follow the Log y axis switch; worlds below the lowest bin (including exact zeros) are counted in it.</p>
     </details>
   </main>
 </div>
@@ -180,7 +184,12 @@ summary { cursor: pointer; font-weight: 600 }
 <script>
 (function () {
   const MEASURES = [['wrong', 'Wrong structure', 'fraction'], ['err', 'X→Y effect error', 'abs. error'], ['kl', 'KL from truth', 'bits'],
-    ['ent', 'Posterior entropy', 'bits'], ['ment', "Agents' disagreement", 'bits']];
+    ['ent', 'Posterior entropy', 'bits'], ['ment', "Agents' disagreement", 'bits'],
+    // final-spread columns: the 300 worlds' last-round values, one sideways histogram per shown curve
+    ['fwrong', 'Final: wrong structure', 'fraction of agents', 'wrong'], ['ferr', 'Final: X→Y effect error', 'abs. error', 'err'],
+    ['fkl', 'Final: KL from truth', 'bits', 'kl']];
+  const isFinal = j => !!MEASURES[j][3];
+  const DEFAULT_COLS = ['0', '1', '2', '3', '4'];
   const NM = MEASURES.length;
   const ROWS = [['op', 'Meet every round'], ['tp0.1', 'Gather then meet · ε = 0.1']];
   const ROWI = Object.fromEntries(ROWS.map(([k], i) => [k, i]));
@@ -195,7 +204,7 @@ summary { cursor: pointer; font-weight: 600 }
   let curves = [], checked = new Set(), chainsView = '2';
   const filt = { s: new Set(['1', '0.1']), c: new Set(['re-counted', 'once']) };
   // which rows and columns of the 2×5 grid are drawn (indices into ROWS and MEASURES, as strings)
-  const panels = { rows: new Set(ROWS.map((_, i) => String(i))), cols: new Set(MEASURES.map((_, i) => String(i))) };
+  const panels = { rows: new Set(ROWS.map((_, i) => String(i))), cols: new Set(DEFAULT_COLS) };
   const selRows = () => ROWS.map((_, i) => i).filter(i => panels.rows.has(String(i)));
   const selCols = () => MEASURES.map((_, i) => i).filter(i => panels.cols.has(String(i)));
   const isNarrow = () => window.matchMedia('(max-width: 900px)').matches;
@@ -293,7 +302,7 @@ summary { cursor: pointer; font-weight: 600 }
 
   function resetView() {
     checked = new Set(DEFAULT); chainsView = '2';
-    panels.rows = new Set(ROWS.map((_, i) => String(i))); panels.cols = new Set(MEASURES.map((_, i) => String(i))); filt.s = new Set(['1', '0.1']); filt.c = new Set(['re-counted', 'once']);
+    panels.rows = new Set(ROWS.map((_, i) => String(i))); panels.cols = new Set(DEFAULT_COLS); filt.s = new Set(['1', '0.1']); filt.c = new Set(['re-counted', 'once']);
     renderFilters(); refresh();
   }
 
@@ -301,7 +310,8 @@ summary { cursor: pointer; font-weight: 600 }
     chipGroup($('#f-s'), [['1', 's=1'], ['0.1', 's=0.1']], filt.s, refresh);
     chipGroup($('#f-c'), [['re-counted', 're-counted'], ['once', 'counted once']], filt.c, refresh);
     chipGroup($('#f-rows'), [['0', 'Meet every round'], ['1', 'Gather then meet ε = 0.1']], panels.rows, draw);
-    chipGroup($('#f-cols'), MEASURES.map(([, name], i) => [String(i), name]), panels.cols, draw);
+    chipGroup($('#f-cols'), MEASURES.map(([, name], i) => [String(i), name]).filter((_, i) => !isFinal(i)), panels.cols, draw);
+    chipGroup($('#f-final'), MEASURES.map(([, name], i) => [String(i), name.replace('Final: ', '')]).filter((_, i) => isFinal(i)), panels.cols, draw);
   }
 
   // x axis: round r is drawn at r + 1 on a log axis, labelled with r
@@ -312,6 +322,39 @@ summary { cursor: pointer; font-weight: 600 }
   // the entropy panels span 3-4 decades: fewer ticks there (1 and 3 times each power of ten)
   const LOG_TICKS_SPARSE = [];
   for (let e = -3; e <= 1; e++) for (const m of [1, 3]) LOG_TICKS_SPARSE.push(m * Math.pow(10, e));
+  // final-spread log axes span up to 5 decades: 1 and 3 times each power of ten
+  const LOG_TICKS_FINAL = [];
+  for (let e = -7; e <= 1; e++) for (const m of [1, 3]) LOG_TICKS_FINAL.push(m * Math.pow(10, e));
+
+  // final panels: the shown curves of a row, in the order of the curve list
+  function finalList(rowKey) {
+    const out = [];
+    for (const e of entries) for (const c of e.cs) if (c.row === rowKey && visible(c) && c.final) out.push(c);
+    return out;
+  }
+  // bins of a final panel: wrong = the 21 levels 0/20 .. 20/20; err/kl = 30 bins, log-spaced on the log axis
+  function finalBins(j, list, logy) {
+    const k = MEASURES[j][3];
+    if (k === 'wrong') return { edges: Array.from({ length: 22 }, (_, i) => (i - 0.5) / 20) };
+    const all = list.flatMap(c => c.final[k]);
+    const pos = all.filter(v => v > 0);
+    const hi = Math.max(...all, 1e-9);
+    if (logy) {
+      const lo = pos.length ? Math.min(...pos) : hi / 10, a = Math.log10(lo) - 0.02, b = Math.log10(hi) + 0.02;
+      return { edges: Array.from({ length: 31 }, (_, i) => Math.pow(10, a + (b - a) * i / 30)) };
+    }
+    return { edges: Array.from({ length: 31 }, (_, i) => hi * 1.001 * i / 30) };
+  }
+  function finalValues(c, j) { const k = MEASURES[j][3]; return k === 'wrong' ? c.final.wrong.map(v => v / 20) : c.final[k] }
+  function histogram(vals, edges) {
+    const n = new Array(edges.length - 1).fill(0);
+    for (const v of vals) {
+      let i = edges.findIndex((e, q) => q > 0 && v < e) - 1;
+      if (i < 0) i = v < edges[0] ? 0 : n.length - 1;   // below the log floor (incl. exact 0): lowest bin
+      n[i]++;
+    }
+    return n;
+  }
 
   function traces() {
     const out = [], bands = $('#bands').checked;
@@ -325,7 +368,7 @@ summary { cursor: pointer; font-weight: 600 }
       const vis = visible(c), r = ROWI[c.row];
       if (!R.includes(r)) continue;
       MEASURES.forEach(([k], j) => {
-        if (!c[k] || !C.includes(j)) return;
+        if (isFinal(j) || !c[k] || !C.includes(j)) return;
         const n = axn(r, j), ax = n === 1 ? '' : n;
         const x = c.x.map(v => v + 1), y = c[k], se = c[k + '_se'];
         if (bands) {
@@ -339,6 +382,26 @@ summary { cursor: pointer; font-weight: 600 }
           hovertemplate: `<b>${c.label}</b><br>round %{customdata[0]}<br>%{y:.4g} ± %{customdata[1]:.2g}<extra></extra>` });
       });
     }
+    const logy = $('#logy').checked;
+    for (const r of R) for (const j of C) {
+      if (!isFinal(j)) continue;
+      const list = finalList(ROWS[r][0]), n = axn(r, j), ax = n === 1 ? '' : n;
+      const lg = logy && MEASURES[j][3] !== 'wrong', { edges } = finalBins(j, list, lg);
+      list.forEach((c, i) => {
+        const vals = finalValues(c, j), h = histogram(vals, edges), top = Math.max(...h, 1);
+        // outline of a sideways histogram centred on x = i, half-width 0.42 at the tallest bar
+        const xr = [], yr = [];
+        h.forEach((cnt, b) => { const w = 0.42 * cnt / top; xr.push(i + w, i + w); yr.push(edges[b], edges[b + 1]); });
+        const xs = [...xr, ...xr.map(x => 2 * i - x).reverse(), xr[0]], ys = [...yr, ...[...yr].reverse(), yr[0]];
+        const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+        out.push({ x: xs, y: ys, xaxis: 'x' + ax, yaxis: 'y' + ax, type: 'scatter', mode: 'lines', fill: 'toself',
+          fillcolor: hexA(c.color, dash(c) === 'solid' ? 0.8 : 0.4),
+          line: { color: c.color, width: 1, dash: dash(c) === 'solid' ? 'solid' : 'dot' }, hoveron: 'fills', hoverinfo: 'text',
+          text: `${c.label}<br>mean over ${vals.length} worlds: ${mean.toPrecision(3)}`, showlegend: false });
+        out.push({ x: [i - 0.44, i + 0.44], y: [mean, mean], xaxis: 'x' + ax, yaxis: 'y' + ax, type: 'scatter', mode: 'lines',
+          line: { color: css('--fg'), width: 2 }, hoverinfo: 'skip', showlegend: false });
+      });
+    }
     return out;
   }
 
@@ -346,10 +409,11 @@ summary { cursor: pointer; font-weight: 600 }
     const fg = css('--fg'), muted = css('--muted'), grid = css('--grid'), panel = css('--panel'), logy = $('#logy').checked;
     const narrow = isNarrow(), R = selRows(), C = selCols();
     const L = { paper_bgcolor: panel, plot_bgcolor: panel, font: { family: css('--sans'), color: fg, size: 12 }, hovermode: 'closest',
-      margin: { l: 56, r: 26, t: 64, b: 44 }, showlegend: false,
-      height: narrow ? 120 + R.length * C.length * 280 : 120 + R.length * 280,
+      margin: { l: 56, r: 26, t: 64, b: C.some(isFinal) ? 130 : 44 }, showlegend: false,
+      height: narrow ? 120 + R.length * C.length * (C.some(isFinal) ? 380 : 280) : 120 + R.length * (C.some(isFinal) ? 360 : 280),
       grid: narrow ? { rows: R.length * C.length, columns: 1, pattern: 'independent', ygap: 0.5 }
-        : { rows: R.length, columns: C.length, pattern: 'independent', xgap: C.length > 3 ? 0.24 : 0.14, ygap: R.length > 1 ? 0.42 : 0.2 },
+        : { rows: R.length, columns: C.length, pattern: 'independent', xgap: C.length > 3 ? 0.24 : 0.14,
+            ygap: R.length > 1 ? (C.some(isFinal) ? 0.5 : 0.42) : 0.2 },
       hoverlabel: { font: { family: css('--sans'), size: 12 } }, annotations: [] };
     for (const r of R) for (const j of C) {
       const n = axn(r, j), ax = n === 1 ? '' : n, rowKey = ROWS[r][0];
@@ -360,12 +424,29 @@ summary { cursor: pointer; font-weight: 600 }
         ...(logy ? { tickmode: 'array', tickvals: LOG_TICKS, ticktext: LOG_TICKS.map(v => String(+v.toPrecision(1))) } : {}),
         title: { text: MEASURES[j][2], font: { size: 11, color: muted }, standoff: 4 } };
       // the entropy axes top out at their upper bounds: log2 81 (posterior over 81 structures), log2 20 (20 agents)
-      if (j >= 3) {
+      if (j === 3 || j === 4) {
         // on a log axis an exact 0 (every agent naming the same structure) cannot be drawn: the axis starts at
         // 0.001 bits (posterior) / 0.01 bits (agents), and curves below that leave the panel at the bottom
         const top = Math.log2(j === 3 ? 81 : 20), floor = j === 3 ? 1e-3 : 1e-2;
         Object.assign(L['yaxis' + ax], logy ? { autorange: false, range: [Math.log10(floor), Math.log10(top)], tickvals: LOG_TICKS_SPARSE,
           ticktext: LOG_TICKS_SPARSE.map(v => String(+v.toPrecision(1))) } : { autorange: false, range: [0, top] });
+      }
+      if (isFinal(j)) {
+        const list = finalList(rowKey), lg = logy && MEASURES[j][3] !== 'wrong';
+        L['xaxis' + ax] = { range: [-0.6, Math.max(list.length, 1) - 0.4], tickvals: list.map((_, i) => i), ticktext: list.map(c => c.label),
+          tickangle: -40, tickfont: { size: 9.5, color: muted }, showgrid: false, zeroline: false, linecolor: grid, fixedrange: true };
+        L['yaxis' + ax] = MEASURES[j][3] === 'wrong'
+          ? { range: [-0.14, 1.14], tickvals: [0, 0.2, 0.4, 0.6, 0.8, 1], gridcolor: grid, zeroline: false, linecolor: grid, tickfont: { color: muted },
+              title: { text: MEASURES[j][2], font: { size: 11, color: muted }, standoff: 4 } }
+          : { type: lg ? 'log' : 'linear', gridcolor: grid, zeroline: false, linecolor: grid, tickfont: { color: muted }, exponentformat: 'none',
+              ...(lg ? { tickmode: 'array', tickvals: LOG_TICKS_FINAL, ticktext: LOG_TICKS_FINAL.map(v => String(+v.toPrecision(1))) } : { rangemode: 'tozero' }),
+              title: { text: MEASURES[j][2], font: { size: 11, color: muted }, standoff: 4 } };
+        // all-wrong / all-right shares only while they fit (up to 10 curves in the panel)
+        if (MEASURES[j][3] === 'wrong' && list.length <= 10) list.forEach((c, i) => {
+          const w = c.final.wrong, pct = q => Math.round(100 * w.filter(q).length / w.length) + '%';
+          L.annotations.push({ text: pct(v => v === 20), x: i, y: 1.08, xref: 'x' + ax, yref: 'y' + ax, showarrow: false, font: { size: 9, color: muted } });
+          L.annotations.push({ text: pct(v => v === 0), x: i, y: -0.08, xref: 'x' + ax, yref: 'y' + ax, showarrow: false, font: { size: 9, color: muted } });
+        });
       }
       L.annotations.push({ text: MEASURES[j][1], xref: `x${ax} domain`, yref: `y${ax} domain`, x: 0, y: 1.02,
         xanchor: 'left', yanchor: 'bottom', showarrow: false, font: { size: 12, color: fg } });
@@ -420,7 +501,7 @@ summary { cursor: pointer; font-weight: 600 }
     $('#logy').addEventListener('change', draw);
     $('#reset').addEventListener('click', resetView);
     $('#panels-all').addEventListener('click', () => {
-      panels.rows = new Set(ROWS.map((_, i) => String(i))); panels.cols = new Set(MEASURES.map((_, i) => String(i))); renderFilters(); draw();
+      panels.rows = new Set(ROWS.map((_, i) => String(i))); panels.cols = new Set(DEFAULT_COLS); renderFilters(); draw();
     });
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => drawn && draw());
     new MutationObserver(() => drawn && draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
